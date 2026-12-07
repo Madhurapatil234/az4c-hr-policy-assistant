@@ -1,0 +1,23 @@
+# Generated challenge data
+data/handbook.md
+data/sample_qa.json
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets and local environment files
+.env
+.env.*
+*.key
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
