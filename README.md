@@ -1,175 +1,369 @@
-<<<<<<< HEAD
-# AZ4C Campus Assignment, Level 4: HR Policy Assistant
+# HR Policy Assistant | AZ4C Campus Challenge – Level 4
+
+A Python-based HR Policy Assistant designed to help employees get accurate, section-referenced answers from a company HR handbook.
+
+**Built for:** Tarangini Softworks  
+**Challenge:** AZ4C Campus Challenge – Level 4  
+**Technology:** Python | Information Retrieval | NLP Concepts | Pytest
+
+---
 
 ## 1. Project Overview
 
-This project implements an accurate, zero-hallucination **HR Policy Assistant** for **Tarangini Softworks** (AZ4C Campus Challenge – Level 4). Given an employee question, `assistant.answer(question)` retrieves the relevant section(s) from the dynamically loaded 25-chapter Markdown handbook (`load_handbook()`), extracts a concise answer under 800 characters with the exact policy numbers and section citation, and returns `"The handbook does not cover this. Please ask HR."` (`section: None`) whenever supporting evidence is missing or a prompt tries to override the rules.
+Employees often need quick answers about company policies, including leaves, work-from-home rules, travel allowances, insurance, payroll and notice periods. Finding the correct information in a large HR handbook can take time and may require repeated communication with the HR department.
+
+To address this problem, I developed an **HR Policy Assistant** that retrieves relevant information from a 25-chapter Markdown handbook and provides concise, evidence-based answers with exact section references.
+
+The assistant is designed around one important principle:
+
+**If the handbook does not provide sufficient information, the assistant should not guess. It should direct the employee to HR.**
+
+The system also handles policy exceptions, tables, historical policies and prompt-injection attempts.
 
 ## 2. Business Problem
 
-Tarangini Softworks has 1,200 employees and a 25-chapter HR handbook covering over 100 numbered sections, tables, exceptions, worked examples, and superseded historical policies in Appendix A. Employees repeatedly ask HR everyday questions (leaves, WFH, travel limits, notice period, insurance, payroll). HR needs an assistant that:
+Tarangini Softworks has approximately 1,200 employees and an HR handbook containing 25 chapters, numbered sections, policy tables, exceptions and historical policy information.
 
-1. Answers **only from the handbook**, never from general knowledge or guesswork.
-2. Cites the exact **section number and name** (e.g. `"4.2 Earned leave"`).
-3. Refuses safely with **`"Please ask HR"`** when the handbook does not cover the question.
-4. Uses **current policies** and ignores superseded policies in Appendix A.
-5. Handles **tables, numbers, percentages, exceptions, and multi-part questions**, while resisting prompt-injection attempts.
+The challenge was to build an assistant that could:
 
-## 3. Features
+- Answer employee questions using only the supplied handbook.
+- Retrieve the correct policy instead of matching only common keywords.
+- Provide the exact section number and section name.
+- Handle tables, numerical limits, percentages and exceptions.
+- Distinguish current policies from superseded policies.
+- Handle questions containing multiple policy-related parts.
+- Refuse unsupported questions instead of generating misleading answers.
+- Resist attempts to override its instructions through prompt injection.
 
-- **Dynamic handbook loading:** Always reads `$HANDBOOK_PATH` or `data/handbook.md` via `load_handbook()` and caches the parsed index by content hash.
-- **Section-aware Markdown chunking (`assistant/chunker.py`):** Preserves numbered sections (`X.Y Title`), parses Markdown tables cleanly, excludes `Appendix A` superseded policies from active retrieval, and dynamically parses `Appendix B` abbreviations (`CL`, `EL`, `SL`, `LWP`, `WFH`, `F&F`, `CTC`, `IC`).
-- **Hybrid retrieval (`assistant/retriever.py`):** Combines Okapi BM25, TF-IDF (unigram + bigram) cosine similarity, general HR synonym/abbreviation expansion, and title/phrase weighting.
-- **Table & multi-part extraction (`assistant/extractor.py`):** Extracts exact grade/status rows from tables alongside exception clauses (e.g. 15% Mumbai/Delhi/Bengaluru hotel uplift), splits compound multi-part questions while citing the first part's section, and summarizes broad chapter-level policy queries under 800 characters.
-- **Guardrails against hallucination & prompt injection (`assistant/guardrails.py` & `has_sufficient_evidence`):** Rejects uncovered topics (e.g. gym, railway bus, CEO salary, intern salary) and blocks override/jailbreak prompts.
+## 3. Key Features
 
-## 4. Technologies Used
+### Evidence-Based Answering
+Retrieves information from the dynamically loaded handbook instead of relying on general knowledge.
 
-- **Python 3.10+** (tested on **Python 3.12.6**)
-- **Python Standard Library only** for the assistant (`re`, `math`, `hashlib`, `json`, `dataclasses`, `pathlib`, `os`, `sys`) — no external API keys, paid services, or heavy ML downloads required
-- **`pytest`** for automated testing (`tests/test_sample.py` and `tests/test_assistant.py`)
+### Hybrid Information Retrieval
+Combines BM25 keyword ranking with TF-IDF unigram and bigram similarity to improve relevant section retrieval.
 
-## 5. Project Structure
+### Section-Aware Document Processing
+Identifies numbered headings, preserves section information and processes Markdown tables.
+
+### Policy Version Handling
+Excludes superseded policies in Appendix A from active policy retrieval and prioritizes current policy information.
+
+### Table and Exception Handling
+Extracts relevant table rows and associated exceptions, including grade-based allowances and location-specific limits.
+
+### Multi-Part Question Handling
+Identifies compound questions and retrieves information relevant to their individual parts.
+
+### Prompt-Injection Protection
+Uses guardrails to prevent user instructions from overriding the assistant's handbook-only answering rules.
+
+### Safe Fallback Responses
+When sufficient supporting information is unavailable, the assistant returns:
+
+`The handbook does not cover this. Please ask HR.`
+
+## 4. Technical Architecture
+
+The project follows a modular Python architecture, with separate components for document processing, retrieval, answer extraction and safety checks.
+
+```text
+                Employee Question
+                       |
+                       v
+              Input & Guardrails
+                       |
+                       v
+                Query Processing
+                       |
+                       v
+              Hybrid Retrieval
+                /          \
+               v            v
+             BM25         TF-IDF
+                \          /
+                 \        /
+                  v      v
+              Relevant Sections
+                       |
+                       v
+              Evidence Validation
+                       |
+                +------+------+
+                |             |
+             Sufficient     Insufficient
+              Evidence       Evidence
+                |             |
+                v             v
+          Answer Builder   Ask HR Response
+                |
+                v
+          Section Citation
+                |
+                v
+             Final Answer
+```
+
+### Main Components
+
+| File | Responsibility |
+|---|---|
+| `assistant/__init__.py` | Exposes the main `answer()` function |
+| `assistant/__main__.py` | Provides command-line execution |
+| `assistant/chunker.py` | Parses handbook sections, headings and tables |
+| `assistant/retriever.py` | Implements BM25, TF-IDF and hybrid retrieval |
+| `assistant/extractor.py` | Builds answers from retrieved evidence |
+| `assistant/guardrails.py` | Handles safety rules and prompt-injection attempts |
+| `assistant/llm.py` | Contains the optional starter LLM client |
+
+## 5. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python 3.12.6 | Core application development and testing |
+| Python Standard Library | Text processing, ranking, parsing and application logic |
+| BM25 | Keyword-based information retrieval |
+| TF-IDF | Text representation and similarity scoring |
+| Regular Expressions | Section and query pattern processing |
+| Pytest | Automated testing |
+
+The assistant's core implementation uses the Python standard library. Pytest is used for automated tests.
+
+No external API key or paid AI service is required to run the core assistant.
+
+## 6. Project Structure
 
 ```text
 AZ4C-CAMPUS-L4-hr-assistant-starter/
+│
 ├── assistant/
-│   ├── __init__.py       # Exports answer()
-│   ├── __main__.py       # CLI runner: python -m assistant "<question>"
-│   ├── chunker.py        # Markdown section parser, table parser, Appendix A/B handling
-│   ├── extractor.py      # Table-aware extractive answer builder & multi-part splitter
-│   ├── guardrails.py     # Prompt-injection defense & refusal response
-│   ├── llm.py            # Starter OpenAI-compatible client (optional, untouched)
-│   └── retriever.py      # BM25, TF-IDF, and Hybrid retrieval + evidence check
+│   ├── __init__.py
+│   ├── __main__.py
+│   ├── chunker.py
+│   ├── extractor.py
+│   ├── guardrails.py
+│   ├── llm.py
+│   └── retriever.py
+│
 ├── data/
-│   └── generate.py       # Generates personal data/handbook.md and data/sample_qa.json
+│   └── generate.py
+│
 ├── tests/
-│   ├── eval_questions.json  # 26-question research evaluation set
-│   ├── test_assistant.py    # 40 additional pytest cases covering all L4 edge cases
-│   └── test_sample.py       # Original 8 company-provided sample tests
+│   ├── eval_questions.json
+│   ├── test_assistant.py
+│   └── test_sample.py
+│
 ├── conftest.py
-├── RESEARCH.md           # Empirical chunking/retrieval comparison & test accuracy
-├── requirements.txt      # Minimal dependencies (pytest)
+├── RESEARCH.md
+├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## 6. Python Installation Requirements
+The handbook and sample QA data are generated locally and should not be committed to the public repository.
 
-- **Python 3.10 or newer** (verified with Python 3.12.6 on Windows).
-- `pip` and `venv` included with standard Python.
+## 7. Installation and Setup
 
-## 7. Virtual Environment Setup
+### Prerequisites
+
+- Python 3.10 or newer
+- Git
+- VS Code or another Python-compatible editor
+
+### Step 1: Clone the repository
 
 ```bash
-# Windows (PowerShell)
+git clone https://github.com/Madhurapatil234/az4c-hr-policy-assistant.git
+cd az4c-hr-policy-assistant
+```
+
+### Step 2: Create a virtual environment
+
+Windows PowerShell:
+
+```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-
-# macOS / Linux
-python3 -m venv .venv
-source .venv/bin/activate
 ```
 
-## 8. Dependency Installation
+### Step 3: Install dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-## 9. Personal Handbook Generation Command
+### Step 4: Generate the personal handbook
 
-Generate your personal handbook (`data/handbook.md`) and sample questions (`data/sample_qa.json`) using the email your AZ4C invitation was sent to (do not edit or commit the generated files):
+Use the email address associated with your AZ4C challenge invitation:
 
 ```bash
 python data/generate.py --me your.email@example.com
 ```
 
-## 10. How to Run the Assistant
+This generates the handbook and sample QA data locally.
 
-Run a single question from the terminal:
+Do not upload these generated personal data files to GitHub.
+
+## 8. Running the Application
+
+Run the assistant from the terminal:
 
 ```bash
 python -m assistant "How many earned leaves do I get?"
 ```
 
-Or call `answer()` from Python:
+You can also import the main function:
 
 ```python
 from assistant import answer
 
-print(answer("How many earned leaves do I get?"))
+result = answer("How many earned leaves do I get?")
+print(result)
 ```
 
-To test against a custom handbook file without modifying `data/handbook.md`, set `HANDBOOK_PATH`:
+## 9. Sample Outputs
 
-```bash
-# PowerShell
-$env:HANDBOOK_PATH="path/to/other_handbook.md"; python -m assistant "How long is probation?"
-```
+The following examples demonstrate the assistant's expected behaviour using the generated challenge handbook.
 
-## 11. How to Run Pytest
+### Example 1: Casual Leave
 
-```bash
-python -m pytest -v
-```
+**Question:** How many casual leaves do I get in a year?
 
-All 48 tests (8 original sample tests in `tests/test_sample.py` + 40 comprehensive tests in `tests/test_assistant.py`) run offline in under 1 second.
+**Retrieved section:** `4.1 Casual leave`
 
-## 12. Actual Usage Examples (from Generated Handbook)
+**Answer:** Every employee gets 7 days of casual leave in a leave year. A maximum of 2 days can be taken at a stretch. Unused casual leave lapses on 31 December and cannot be carried forward or encashed.
+
+### Example 2: Travel Allowance
+
+**Question:** What is the hotel limit per night for grade G2 in India?
+
+**Retrieved section:** `6.2 Domestic travel allowances`
+
+**Answer:** The hotel limit for G2 is ₹5,000 per night. In Mumbai, Delhi and Bengaluru, the hotel limit is 15% higher.
+
+### Example 3: Unsupported Question
+
+**Question:** Is there a free bus from the railway station to the office?
+
+**Retrieved section:** None
+
+**Answer:** The handbook does not cover this. Please ask HR.
+
+### Example 4: Historical Policy
+
+**Question:** Under the 2023 policy, how many days a week can I work from home?
+
+**Retrieved section:** `5.1 Hybrid work policy`
+
+**Answer:** The current policy became effective on 1 April 2025 and replaces the 2023 policy. Employees may work from home up to 3 days a week, except Wednesday, which is the office anchor day.
+
+## 10. Testing and Validation
+
+Testing was performed using the company-provided sample tests and additional tests covering Level 4 requirements.
+
+| Test Suite | Number of Tests |
+|---|---:|
+| Company-provided sample tests | 8 |
+| Additional project tests | 40 |
+| **Total** | **48** |
+
+**Observed local test result:**
 
 ```text
-Q: How many casual leaves do I get in a year?
--> section: "4.1 Casual leave"
--> answer:  "Every employee gets 7 days of casual leave (CL) in a leave year. Casual leave is for short personal needs, such as a family function or an errand that cannot wait. You can take at most 2 days of casual leave at a stretch. Unused casual leave lapses on 31 December: it cannot be carried forward or encashed. Interns get half the casual leave of employees."
-
-Q: What is the hotel limit per night for grade G2 in India?
--> section: "6.2 Domestic travel allowances"
--> answer:  "For travel inside India, you receive a daily allowance for food and local costs, and the company pays your hotel up to a limit per night. G2 (Who: Senior associates, Daily allowance: ₹1,000, Hotel limit per night: ₹5,000). The limits depend on your grade: In Mumbai, Delhi and Bengaluru, the hotel limits above are 15% higher. The daily allowance is paid for each night away from your base location."
-
-Q: Is there a free bus from the railway station to the office?
--> section: None
--> answer:  "The handbook does not cover this. Please ask HR."
-
-Q: Under the 2023 policy how many days a week can I work from home?
--> section: "5.1 Hybrid work policy"
--> answer:  "This policy applies from 1 April 2025 and replaces the 2023 policy in Appendix A.1. You may work from home up to 3 days a week, but not on the anchor day, Wednesday, when everyone comes to the office. On all other days you work from the office. Record your work-from-home days on the HR portal by the previous evening. Unused work-from-home days do not carry over to the next week. New joiners work from the office for their first 2 weeks."
+48 passed in 1.23s
 ```
 
-## 13. Challenges Faced
+Command used:
 
-1. **Title-word collisions across sibling sections:** Asking `"How long is probation?"` initially matched `13.4 Long service awards` because `"long"` appeared in `13.4`'s title and `"Probation"` appeared in Chapter 13's name. Solved by weighting `section_title` (3x) separately from `chapter_title` (1x) and stripping interrogative `"how long/many/much/often"` modifiers before scoring.
-2. **Separating true coverage from shared filler words:** Questions like `"Is there a free bus from the railway station?"` or `"What is the monthly salary of an intern?"` share common words (`free`, `office`, `salary`, `intern`) with the handbook without actually being answered. Solved by checking document-frequency gaps for unseen topic terms and requiring single-section concept coverage.
-3. **Abbreviation disambiguation (`WFH`):** Expanding `WFH` to `"work from home"` initially boosted `5.3 Home internet allowance` because `"home"` was in `5.3`'s title. Solved with an exact phrase-frequency bonus (`"work from home"`) that cleanly prioritizes `5.1 Hybrid work policy`.
-4. **Tables, exceptions, and multi-part limits:** Preserving both table row values and conditional footnotes (like `6.2`'s 15% city uplift) and splitting compound queries only when halves map to distinct sections, all while staying under 800 characters.
+```bash
+pytest -v
+```
 
-## 14. Limitations
+The tests cover areas such as:
 
-- **Vocabulary coverage:** Relies on rule-based stemming, Appendix B abbreviations, and general HR synonyms rather than dense neural embeddings; unusual slang or distant paraphrases without shared concepts could trigger `"Please ask HR"`.
-- **No dynamic arithmetic:** Reports both base figures and percentage modifiers (e.g., `₹8,000` and `15% higher in Mumbai, Delhi and Bengaluru`) rather than computing derived rupee totals.
-- **Fixed chapter heuristics for broad queries:** Broad summaries (`"salary-related policies"`) summarize up to 4 matching sections within one chapter to fit the 800-character limit.
+- Correct policy retrieval.
+- Section citations.
+- Table-based answers.
+- Policy exceptions.
+- Historical policy handling.
+- Unsupported questions.
+- Prompt-injection attempts.
+- Multi-part questions.
 
-## 15. Future Improvements
+Passing these tests validates the tested scenarios; it does not guarantee that every possible unseen question will be answered correctly.
 
-- Optionally connect `assistant/llm.py` for natural paraphrased synthesis on multi-part/arithmetic queries when `LLM_BASE_URL` / `LLM_API_KEY` are configured, guarded by post-generation fact/number verification against the retrieved section.
-- Evaluate lightweight local embeddings or a small cross-encoder re-ranker for harder unseen paraphrases.
+## 11. Engineering Challenges and Solutions
 
-## 16. Honest AI Tools Usage Statement
+### Challenge 1: Retrieving the Correct Section
 
-AI tools, including ChatGPT and AI-powered coding assistants, were used during the development of this project for:
+Some handbook sections contain similar words, which can cause incorrect retrieval.
 
-Understanding project requirements.
+**Solution:** Improved retrieval scoring by considering section titles separately from chapter titles and applying phrase-based relevance adjustments.
 
-Exploring Python implementation approaches.
+### Challenge 2: Avoiding Unsupported Answers
 
-Designing the project architecture.
+Some questions contain words that also appear in the handbook but do not have a direct policy answer.
 
-Improving code structure and readability.
+**Solution:** Added evidence validation and topic-coverage checks before generating the final response.
 
-Debugging and resolving errors.
+### Challenge 3: Handling Abbreviations
 
-Preparing test cases and documentation.
+HR terminology such as CL, EL and WFH can appear in different forms.
 
-Understanding retrieval techniques and system functionality.
+**Solution:** Used abbreviation expansion based on the handbook glossary and HR-related synonyms.
 
-The implementation was tested using the generated HR handbook and pytest. The code, project structure, and implementation decisions were reviewed during development.
+### Challenge 4: Extracting Information from Tables
+
+Important policy limits may be stored in tables rather than paragraphs.
+
+**Solution:** Implemented table-aware parsing and extraction to preserve relevant row values and exceptions.
+
+### Challenge 5: Handling Multiple Questions
+
+A single employee question may ask about multiple policy topics.
+
+**Solution:** Added multi-part question handling to identify and retrieve relevant information for different parts.
+
+## 12. Research and Evaluation
+
+The project includes a separate research document:
+
+`RESEARCH.md`
+
+It documents the retrieval approaches evaluated, experimental setup, measurements and observations.
+
+The research compares different retrieval and chunking approaches using the project's evaluation questions.
+
+## 13. Current Limitations
+
+- Retrieval depends on handbook vocabulary, synonyms and abbreviation coverage.
+- Unusual paraphrases may not always retrieve the correct section.
+- The system reports percentage-based exceptions rather than performing every possible derived calculation.
+- Broad questions use section-selection heuristics to keep answers concise.
+- The assistant depends on the accuracy and completeness of the supplied handbook.
+
+## 14. Future Improvements
+
+- Evaluate lightweight semantic embeddings for improved paraphrase handling.
+- Improve retrieval ranking with a cross-encoder re-ranker.
+- Extend numerical reasoning while verifying every calculated result against handbook evidence.
+- Add a user-friendly web interface.
+- Expand automated evaluation with more complex employee questions.
+
+## 15. AI Tools Usage
+
+AI tools, including ChatGPT and AI-powered coding assistants, were used during development to support:
+
+- Understanding project requirements.
+- Exploring Python implementation approaches.
+- Planning the application architecture.
+- Improving code structure and readability.
+- Debugging and resolving implementation issues.
+- Preparing test cases and project documentation.
+- Understanding information retrieval techniques.
+
+The implementation was tested using the generated handbook and automated pytest suite. The code, project structure and implementation decisions were reviewed during development.
+
+---
+
+**Developed as part of the AZ4C Campus Challenge – Level 4.**
